@@ -61,18 +61,39 @@ function activateFallback() {
   fallbackLook = true;
   overlay.style.display = "none";
   hud.style.display = "block";
+  document.getElementById("crosshair").style.display = "none";
   document.getElementById("controls-hint").textContent =
-    "Arrows / WASD move · Shift sprint · drag mouse to look · E inspect";
+    "Arrows / WASD move · drag to look · point at a rack and click (or E) to inspect";
+  const promptKbd = promptEl.querySelector("kbd");
+  if (promptKbd) promptKbd.textContent = "Click";
 }
 document.addEventListener("pointerlockerror", activateFallback);
 
 let dragging = false;
-addEventListener("mousedown", () => { if (fallbackLook && mode === "walk") dragging = true; });
-addEventListener("mouseup", () => (dragging = false));
+let downAt = null;
+addEventListener("mousedown", (e) => {
+  if (fallbackLook && mode === "walk") { dragging = true; downAt = { x: e.clientX, y: e.clientY }; }
+});
+addEventListener("mouseup", (e) => {
+  dragging = false;
+  // a press that didn't drag = a click: open the rack under the cursor
+  if (fallbackLook && mode === "walk" && downAt && aimed &&
+      Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 6 &&
+      e.target === renderer.domElement) {
+    enterInspect(aimed);
+  }
+  downAt = null;
+});
 addEventListener("mousemove", (e) => {
   if (!fallbackLook || !dragging || mode !== "walk") return;
   camera.rotation.y -= e.movementX * 0.0045;
   camera.rotation.x = THREE.MathUtils.clamp(camera.rotation.x - e.movementY * 0.0045, -1.4, 1.4);
+});
+// if the page loses focus mid-keypress, releases are never delivered — clear
+// all input state so the player doesn't keep walking on their own
+addEventListener("blur", () => {
+  for (const k of Object.keys(keys)) keys[k] = false;
+  dragging = false;
 });
 
 overlay.addEventListener("click", () => {
@@ -97,6 +118,8 @@ controls.addEventListener("unlock", () => {
 // ============================================================================
 const keys = {};
 addEventListener("keydown", (e) => {
+  // stop arrows/space scrolling a host page when the app is embedded
+  if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) e.preventDefault();
   keys[e.code] = true;
   if (e.code === "KeyE") {
     if (mode === "walk" && looking() && aimed) enterInspect(aimed);
@@ -143,9 +166,12 @@ const promptEl = document.getElementById("interact-prompt");
 const promptText = document.getElementById("prompt-text");
 const aimables = [...racks.map((r) => r.hitbox), ...quickInspects];
 
+const CENTER_NDC = new THREE.Vector2(0, 0);
 function updateAim() {
   if (mode !== "walk" || !looking()) { aimed = null; promptEl.style.display = "none"; return; }
-  raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+  // with pointer lock you aim with the crosshair; in drag-look mode you have a
+  // visible cursor, so aim with THAT instead
+  raycaster.setFromCamera(fallbackLook ? cursorNDC : CENTER_NDC, camera);
   const hits = raycaster.intersectObjects(aimables, false);
   const obj = hits[0]?.object ?? null;
   const target = obj?.userData.rack ?? (obj?.userData.quickSeg ? { quickSeg: obj.userData.quickSeg } : null);
@@ -250,7 +276,7 @@ function updateInspect(dt) {
 
 // ---------- part hover + click (inspect mode, free cursor) ----------
 let hovered = null;
-const mouseNDC = new THREE.Vector2();
+const cursorNDC = new THREE.Vector2(0, 0);
 
 function setHover(p) {
   if (hovered === p) return;
@@ -272,11 +298,11 @@ function setHover(p) {
 }
 
 addEventListener("pointermove", (e) => {
+  cursorNDC.set((e.clientX / lastW) * 2 - 1, -(e.clientY / lastH) * 2 + 1);
   if (mode !== "inspect" || !stage) return;
   if (e.target !== renderer.domElement) { setHover(null); return; }
-  mouseNDC.set((e.clientX / lastW) * 2 - 1, -(e.clientY / lastH) * 2 + 1);
   raycaster.far = 100;
-  raycaster.setFromCamera(mouseNDC, camera);
+  raycaster.setFromCamera(cursorNDC, camera);
   const hits = raycaster.intersectObjects(stage.clickables, false);
   setHover(hits[0]?.object.userData.part ?? null);
   raycaster.far = 7;
