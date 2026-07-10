@@ -114,8 +114,8 @@ function makeRack(type, w = 1.1, h = 2.3, d = 1.2) {
   g.add(body);
   // liquid cooling manifolds on GPU racks (rear corners)
   if (type === "gpu") {
-    g.add(cyl(0.045, 0.045, h, 8, M.paint(0x2f6fed), -w / 2 + 0.08, h / 2, -d / 2 + 0.06));
-    g.add(cyl(0.045, 0.045, h, 8, M.paint(0xe04444), w / 2 - 0.08, h / 2, -d / 2 + 0.06));
+    g.add(cyl(0.045, 0.045, h, 8, M.paint(0x4a7fc9), -w / 2 + 0.08, h / 2, -d / 2 + 0.06));
+    g.add(cyl(0.045, 0.045, h, 8, M.paint(0xc25e52), w / 2 - 0.08, h / 2, -d / 2 + 0.06));
     // NVLink spine hint: copper bar up the rear center
     g.add(box(0.14, h * 0.8, 0.05, M.copper(), 0, h / 2, -d / 2 - 0.01));
   }
@@ -149,6 +149,13 @@ export function buildWorld(scene) {
   const colliders = [];  // { minX, maxX, minZ, maxZ }
   const quickInspects = []; // aimable non-rack meshes -> segId
 
+  // shared service materials (muted, realistic)
+  const conduitMat = M.paint(0x7a8089);
+  const busductMat = M.paint(0x9c4038);
+  const supplyMat = M.paint(0x4a7fc9);
+  const returnMat = M.paint(0xc25e52);
+  const fiberDropMat = new THREE.MeshStandardMaterial({ color: 0xcdb448, roughness: 0.6 });
+
   const addCollider = (cx, cz, w, d, pad = 0.35) =>
     colliders.push({ minX: cx - w / 2 - pad, maxX: cx + w / 2 + pad, minZ: cz - d / 2 - pad, maxZ: cz + d / 2 + pad });
 
@@ -165,13 +172,13 @@ export function buildWorld(scene) {
     return body;
   };
 
-  // ---------- floor: tile grid ----------
+  // ---------- floor: light access-floor tile grid ----------
   const fcv = document.createElement("canvas");
   fcv.width = fcv.height = 256;
   const fc = fcv.getContext("2d");
-  fc.fillStyle = "#171b24"; fc.fillRect(0, 0, 256, 256);
-  fc.strokeStyle = "#232937"; fc.lineWidth = 4; fc.strokeRect(0, 0, 256, 256);
-  fc.fillStyle = "#1b202b"; fc.fillRect(8, 8, 240, 240);
+  fc.fillStyle = "#8f95a1"; fc.fillRect(0, 0, 256, 256);
+  fc.strokeStyle = "#7c828e"; fc.lineWidth = 4; fc.strokeRect(0, 0, 256, 256);
+  fc.fillStyle = "#a6acb8"; fc.fillRect(8, 8, 240, 240);
   const ftex = new THREE.CanvasTexture(fcv);
   ftex.wrapS = ftex.wrapT = THREE.RepeatWrapping;
   ftex.repeat.set(80, 90);
@@ -183,8 +190,8 @@ export function buildWorld(scene) {
   floor.position.set(0, 0, (HALL.minZ + HALL.maxZ) / 2);
   scene.add(floor);
 
-  // ---------- walls + ceiling ----------
-  const wallMat = new THREE.MeshStandardMaterial({ color: 0x151a24, roughness: 0.9 });
+  // ---------- walls + ceiling (light, like a real facility) ----------
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0xc4c9d2, roughness: 0.9 });
   const mkWall = (w, x, z, ry) => {
     const wall = new THREE.Mesh(new THREE.PlaneGeometry(w, HALL.ceil), wallMat);
     wall.position.set(x, HALL.ceil / 2, z);
@@ -198,17 +205,17 @@ export function buildWorld(scene) {
 
   const ceil = new THREE.Mesh(
     new THREE.PlaneGeometry(HALL.maxX - HALL.minX + 4, HALL.maxZ - HALL.minZ + 4),
-    new THREE.MeshStandardMaterial({ color: 0x0d1017, roughness: 0.95 })
+    new THREE.MeshStandardMaterial({ color: 0xd8dce3, roughness: 0.95 })
   );
   ceil.rotation.x = Math.PI / 2;
   ceil.position.set(0, HALL.ceil, (HALL.minZ + HALL.maxZ) / 2);
   scene.add(ceil);
 
-  // ceiling light panels
-  const lightPanelMat = new THREE.MeshBasicMaterial({ color: 0xbfcbe8 });
-  for (let z = -4; z <= 42; z += 8) {
-    for (const x of [-14, 0, 14]) {
-      const p = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.1), lightPanelMat);
+  // ceiling light panels — dense fluorescent grid
+  const lightPanelMat = new THREE.MeshBasicMaterial({ color: 0xf4f7ff });
+  for (let z = -6; z <= 44; z += 5) {
+    for (const x of [-19, -12, -5, 2, 9, 16, 22]) {
+      const p = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.2), lightPanelMat);
       p.rotation.x = Math.PI / 2;
       p.position.set(x, HALL.ceil - 0.02, z);
       scene.add(p);
@@ -247,18 +254,18 @@ export function buildWorld(scene) {
   for (const x of [-16, -8, 0, 8]) {
     placeRack("cdu", x, 42, new THREE.Vector3(0, 0, -1), "CDU — coolant distribution unit");
     // pipes rising to ceiling
-    scene.add(cyl(0.09, 0.09, 2.6, 8, M.paint(0x2f6fed), x - 0.35, HALL.ceil - 1.3, 42.4));
-    scene.add(cyl(0.09, 0.09, 2.6, 8, M.paint(0xe04444), x + 0.35, HALL.ceil - 1.3, 42.4));
+    scene.add(cyl(0.06, 0.06, 2.6, 8, supplyMat, x - 0.35, HALL.ceil - 1.3, 42.4));
+    scene.add(cyl(0.06, 0.06, 2.6, 8, returnMat, x + 0.35, HALL.ceil - 1.3, 42.4));
   }
   // trunk pipes along rear wall
-  scene.add((() => { const p = cyl(0.14, 0.14, 46, 10, M.paint(0x2f6fed), 0, HALL.ceil - 0.5, 44.6); p.rotation.z = Math.PI / 2; return p; })());
-  scene.add((() => { const p = cyl(0.14, 0.14, 46, 10, M.paint(0xe04444), 0, HALL.ceil - 0.85, 44.6); p.rotation.z = Math.PI / 2; return p; })());
+  scene.add((() => { const p = cyl(0.1, 0.1, 46, 10, supplyMat, 0, HALL.ceil - 0.5, 44.6); p.rotation.z = Math.PI / 2; return p; })());
+  scene.add((() => { const p = cyl(0.1, 0.1, 46, 10, returnMat, 0, HALL.ceil - 0.85, 44.6); p.rotation.z = Math.PI / 2; return p; })());
 
   // ---------- overhead fiber trays (yellow) ----------
-  const fiberMat = new THREE.MeshStandardMaterial({ color: 0xe8c832, roughness: 0.5, emissive: 0xa88a10, emissiveIntensity: 0.35 });
+  const fiberMat = new THREE.MeshStandardMaterial({ color: 0xd8bd45, roughness: 0.55, emissive: 0xa88a10, emissiveIntensity: 0.15 });
   const trayAt = (x1, z1, x2, z2) => {
     const len = Math.hypot(x2 - x1, z2 - z1);
-    const t = box(0.5, 0.16, len, fiberMat, (x1 + x2) / 2, 4.3, (z1 + z2) / 2);
+    const t = box(0.42, 0.12, len, fiberMat, (x1 + x2) / 2, 4.3, (z1 + z2) / 2);
     t.rotation.y = Math.atan2(x2 - x1, z2 - z1);
     scene.add(t);
     return t;
@@ -269,16 +276,10 @@ export function buildWorld(scene) {
     t.userData.quickSeg = "optical-cables";
     quickInspects.push(t);
   }
-  // drop cables from tray to a few racks (decor)
-  const dropMat = new THREE.MeshStandardMaterial({ color: 0xd4b62e, roughness: 0.6 });
-  for (const x of [-16.5, -10.5, -4.5]) {
-    for (const z of [9, 19]) scene.add(cyl(0.025, 0.025, 1.9, 6, dropMat, x + 0.3, 3.3, z - 0.2));
-  }
-
-  // ---------- overhead busbar from power room over compute (decor) ----------
-  const busbar = box(0.7, 0.2, 0.25, M.paint(0xb0342c), 0, 5.1, 6);
-  busbar.scale.x = 40;
-  scene.add(busbar);
+  // ---------- main power feeder: power room → across the hall at z=5 ----------
+  scene.add(box(42, 0.18, 0.28, busductMat, 0, 5.45, 5));
+  // feeder riser inside the power room connecting to the transformer
+  scene.add(box(0.24, 0.18, 26, busductMat, 20.5, 5.45, 18));
 
   // ---------- hanging signs ----------
   const signs = [
@@ -295,19 +296,107 @@ export function buildWorld(scene) {
     scene.add(s);
   }
 
-  // ---------- lighting ----------
-  scene.add(new THREE.AmbientLight(0x525c72, 1.5));
-  scene.add(new THREE.HemisphereLight(0x8b97b8, 0x151a22, 0.75));
+  // ---------- lighting: bright, white, even ----------
+  scene.add(new THREE.AmbientLight(0xf2f4f8, 1.9));
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x9ba0ab, 1.0));
   const pts = [
-    [-12, 5.4, 9, 0xdfe8ff, 50], [-12, 5.4, 19, 0xdfe8ff, 50], [-12, 5.4, 29, 0xffe9b8, 40],
-    [7, 5.4, 18, 0x9fe8de, 45], [18, 5.4, 16, 0xffd98a, 45], [-4, 5.4, 41, 0xbdd8f2, 40],
-    [0, 5.2, -2, 0xdfe8ff, 40],
+    [-12, 5.4, 9, 0xffffff, 40], [-12, 5.4, 19, 0xffffff, 40], [-12, 5.4, 29, 0xfff4de, 35],
+    [7, 5.4, 18, 0xffffff, 38], [18, 5.4, 16, 0xfff0d0, 38], [-4, 5.4, 41, 0xffffff, 35],
+    [0, 5.2, -2, 0xffffff, 35],
   ];
   for (const [x, y, z, c, i] of pts) {
-    const l = new THREE.PointLight(c, i, 30, 1.7);
+    const l = new THREE.PointLight(c, i, 32, 1.7);
     l.position.set(x, y, z);
     scene.add(l);
   }
+
+  // ================= SYSTEM CONNECTIONS & DETAIL =================
+  const gpuRowXs = [-19.5, -16.5, -13.5, -10.5, -7.5, -4.5];
+  const rows = [
+    { z: 9, xs: gpuRowXs, cooled: true },
+    { z: 19, xs: gpuRowXs, cooled: true },
+    { z: 29, xs: [-19.5, -16.5, -13.5, -10.5, -7.5, -4.5], cooled: false },
+  ];
+
+  for (const row of rows) {
+    // power busway above the rear of the row, with a conduit drop to every rack
+    const bus = box(18, 0.16, 0.24, busductMat, -12, 5.35, row.z + 0.5);
+    scene.add(bus);
+    for (const x of row.xs) {
+      scene.add(box(0.06, 3.0, 0.06, conduitMat, x + 0.42, 3.85, row.z + 0.5));
+    }
+    // fiber drop from the overhead tray to every rack top (front side)
+    for (const x of row.xs) {
+      scene.add(cyl(0.018, 0.018, 1.95, 6, fiberDropMat, x - 0.3, 3.32, row.z - 0.25));
+    }
+    // liquid cooling loop above GPU rows, dropping to each rack's manifolds
+    if (row.cooled) {
+      const supply = cyl(0.055, 0.055, 18, 10, supplyMat, -12, 5.0, row.z + 0.72);
+      supply.rotation.z = Math.PI / 2;
+      scene.add(supply);
+      const ret = cyl(0.055, 0.055, 18, 10, returnMat, -12, 4.82, row.z + 0.82);
+      ret.rotation.z = Math.PI / 2;
+      scene.add(ret);
+      for (const x of row.xs) {
+        scene.add(cyl(0.028, 0.028, 2.7, 8, supplyMat, x - 0.47, 3.65, row.z + 0.72));
+        scene.add(cyl(0.028, 0.028, 2.7, 8, returnMat, x + 0.47, 3.65, row.z + 0.82));
+      }
+    }
+    // perforated cold-aisle tiles along the row front
+    const pcv = document.createElement("canvas");
+    pcv.width = pcv.height = 128;
+    const pc = pcv.getContext("2d");
+    pc.fillStyle = "#9aa0ac"; pc.fillRect(0, 0, 128, 128);
+    pc.fillStyle = "#767c88";
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+      pc.beginPath(); pc.arc(10 + c * 16, 10 + r * 16, 4, 0, 7); pc.fill();
+    }
+    const ptex = new THREE.CanvasTexture(pcv);
+    ptex.wrapS = ptex.wrapT = THREE.RepeatWrapping;
+    ptex.repeat.set(15, 1);
+    const perf = new THREE.Mesh(
+      new THREE.PlaneGeometry(18, 1.2),
+      new THREE.MeshStandardMaterial({ map: ptex, roughness: 0.9 })
+    );
+    perf.rotation.x = -Math.PI / 2;
+    perf.position.set(-12, 0.013, row.z - 1.3);
+    scene.add(perf);
+  }
+
+  // west-wall cooling risers linking the row loops to the rear trunk
+  for (const [mat, xoff, y] of [[supplyMat, -22.6, 5.0], [returnMat, -22.4, 4.82]]) {
+    const run = cyl(0.055, 0.055, 37, 10, mat, xoff, y, 26);
+    run.rotation.x = Math.PI / 2;
+    scene.add(run);
+  }
+
+  // switch-row busway + drops (racks at x=7 facing -x, rear = +x)
+  scene.add((() => { const b = box(0.24, 0.16, 24, busductMat, 7.55, 5.35, 18); return b; })());
+  for (const z of [8, 13, 18, 23, 28]) {
+    scene.add(box(0.06, 3.0, 0.06, conduitMat, 7.55, 3.85, z + 0.42));
+    scene.add(cyl(0.018, 0.018, 1.95, 6, fiberDropMat, 6.7, 3.32, z - 0.3));
+  }
+
+  // CRAH units along the west wall
+  for (const z of [14, 24]) {
+    const { group } = makeRack("cdu");
+    group.position.set(-23, 0, z);
+    group.rotation.y = Math.PI / 2;
+    scene.add(group);
+    addCollider(-23, z, 1.25, 1.15);
+  }
+
+  // electrical panels on the power-room wall
+  for (const z of [10, 13, 22]) {
+    scene.add(box(0.12, 1.3, 0.9, M.paint(0x99a0ad), 23.7, 1.6, z));
+    scene.add(box(0.14, 0.25, 0.5, M.paint(0xd9b12b), 23.7, 2.45, z));
+  }
+
+  // EXIT sign over the entrance
+  const exitTex = makeTextTexture(["EXIT"], { w: 256, h: 100, bg: "#1d7a3a", colors: ["#eafff0"], sizes: [64], weights: [800] });
+  const exit = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.42), new THREE.MeshBasicMaterial({ map: exitTex }));
+  exit.position.set(0, 5.3, HALL.minZ + 0.35);
+  scene.add(exit);
 
   return { racks, colliders, quickInspects };
 }

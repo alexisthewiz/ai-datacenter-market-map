@@ -305,6 +305,46 @@ export const SEGMENTS = {
   },
 };
 
+// ============================================================================
+// The full market map, grouped — rendered in every analysis panel with the
+// active segment highlighted so you always see where you are in the landscape.
+// ============================================================================
+export const MARKET_MAP = [
+  { cat: "Compute", segs: ["ai-accelerator", "foundry"] },
+  { cat: "Memory", segs: ["dram", "nand"] },
+  { cat: "Storage", segs: ["nearline-hdd"] },
+  { cat: "Boards & Packaging", segs: ["abf-substrate", "pcb", "ccl", "mlcc"] },
+  { cat: "Optics & Networking", segs: ["optical-devices", "optical-cables", "optical-connectors", "inp-substrate"] },
+  { cat: "Power & Analog", segs: ["power-semis", "analog-semis", "tantalum-powder"] },
+  { cat: "Upstream Materials", segs: ["silicon-wafer", "t-glass", "ccl-copper-foil"] },
+  { cat: "Fab Equipment", segs: ["spe-front-end", "spe-back-end"] },
+];
+
+// company domains for logo lookup (favicon service); missing → monogram fallback
+export const DOMAINS = {
+  "Nvidia": "nvidia.com", "Google TPU / Broadcom": "broadcom.com", "AMD": "amd.com",
+  "SK Hynix": "skhynix.com", "Samsung": "samsung.com", "Micron": "micron.com",
+  "Ajinomoto": "ajinomoto.com", "Ibiden": "ibiden.co.jp", "Shinko Electric": "shinko.co.jp",
+  "WUS Printed Circuit": "wuspcb.com", "Gold Circuit (GCE)": "gce.com.tw", "TTM Technologies": "ttm.com",
+  "Elite Material (EMC)": "emctw.com", "Panasonic": "panasonic.com", "TUC": "tuc.com.tw",
+  "Murata": "murata.com", "Samsung Electro-Mechanics": "samsungsem.com", "TDK / Taiyo Yuden": "tdk.com",
+  "Infineon": "infineon.com", "Monolithic Power (MPS)": "monolithicpower.com", "onsemi / STMicro": "onsemi.com",
+  "Texas Instruments": "ti.com", "Analog Devices": "analog.com", "Renesas": "renesas.com",
+  "Innolight": "innolight.com", "Eoptolink": "eoptolink.com", "Coherent": "coherent.com",
+  "Corning": "corning.com", "Prysmian": "prysmiangroup.com", "Fujikura / Furukawa": "fujikura.co.jp",
+  "Senko": "senko.com", "US Conec": "usconec.com", "Amphenol": "amphenol.com",
+  "Seagate": "seagate.com", "Western Digital": "westerndigital.com", "Toshiba": "global.toshiba",
+  "SK Hynix + Solidigm": "solidigm.com", "Kioxia": "kioxia.com",
+  "Global Advanced Metals": "globaladvancedmetals.com", "Kyocera-AVX / KEMET": "kyocera-avx.com",
+  "Shin-Etsu": "shinetsu.co.jp", "SUMCO": "sumcosi.com", "GlobalWafers": "globalwafers.com",
+  "TSMC": "tsmc.com", "Samsung Foundry": "samsung.com", "Intel Foundry": "intel.com",
+  "ASML": "asml.com", "Applied Materials": "appliedmaterials.com", "Lam / TEL / KLA": "lamresearch.com",
+  "ASMPT": "asmpt.com", "Besi": "besi.com", "Disco / Advantest": "disco.co.jp",
+  "Nitto Boseki (Nittobo)": "nittobo.co.jp", "Asahi Kasei": "asahi-kasei.com", "Taiwan Glass / CTG": "taiwanglass.com",
+  "Mitsui Kinzoku": "mitsui-kinzoku.com", "Furukawa Electric": "furukawaelectric.com", "SK Nexilis / Iljin": "sknexilis.com",
+  "Sumitomo Electric": "sumitomoelectric.com", "AXT": "axt.com", "JX Advanced Metals": "jx-nmm.com",
+};
+
 // computed reverse of madeOf: which components each segment goes into
 export const USED_IN = {};
 for (const [id, seg] of Object.entries(SEGMENTS)) {

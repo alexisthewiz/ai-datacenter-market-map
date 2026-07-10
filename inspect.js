@@ -233,12 +233,15 @@ export function buildStage(rack, scene) {
     if (p.seg) {
       p.group.traverse((o) => { if (o.isMesh) { o.userData.part = p; clickables.push(o); } });
       const t = tightnessNow(p.seg);
-      p.label = makeLabelSprite([p.labelText, t.label.toUpperCase()], {
-        worldH: 0.3, colors: ["#ffffff", t.css], sizes: [64, 40],
+      p.label = makeLabelSprite([p.labelText, `${t.label.toUpperCase()} · VIEW ANALYSIS`], {
+        worldH: 0.3, colors: ["#ffffff", t.css], sizes: [62, 34], pill: t.css,
       });
       p.label.material.opacity = 0;
       const at = p.labelAt ?? p.to.clone().add(V(0, 0.32, 0));
       p.label.position.copy(at);
+      p.label.userData.part = p;
+      p.label.userData.baseScale = p.label.scale.clone();
+      clickables.push(p.label);
       root.add(p.label);
       const lineGeo = new THREE.BufferGeometry().setFromPoints([p.to, at]);
       p.line = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0x8b94a7, transparent: true, opacity: 0 }));

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Inside the AI Data Center — Walkable Market Map</title>
+  <title>AI Data Center Market Map — Supply Chain Bottleneck Analysis</title>
   <style>
     :root {
       --bg: #0b0e14;
@@ -80,7 +80,7 @@
 
     /* ---------- info panel (slim) ---------- */
     #info-panel {
-      position: fixed; top: 0; right: 0; height: 100%; width: min(430px, 92vw);
+      position: fixed; top: 0; right: 0; height: 100%; width: min(470px, 92vw);
       background: linear-gradient(180deg, var(--panel), #0d1119);
       border-left: 1px solid #262e44; z-index: 40; display: none; flex-direction: column;
       box-shadow: -30px 0 60px rgba(0,0,0,.55);
@@ -109,6 +109,29 @@
     .player:last-child { border-bottom: none; }
     .player .p-name { font-weight: 650; }
     .player .p-note { color: var(--muted); text-align: right; }
+    /* market map "you are here" grid */
+    .mm-grid { display: flex; flex-direction: column; gap: 7px; background: #0e1219; border: 1px solid #222a3e; border-radius: 10px; padding: 10px 12px; }
+    .mm-cat { display: flex; align-items: baseline; gap: 8px; }
+    .mm-cat-name { width: 88px; flex: none; font-size: 9.5px; text-transform: uppercase; letter-spacing: .6px; color: #5c6578; font-weight: 700; }
+    .mm-tiles { display: flex; flex-wrap: wrap; gap: 4px; }
+    .mm-tile {
+      display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 600;
+      padding: 3px 9px; border-radius: 999px; background: var(--panel2); border: 1px solid #262e44;
+      color: var(--muted); cursor: pointer; opacity: .38; filter: blur(0.7px); transition: all .15s;
+    }
+    .mm-tile:hover { opacity: .9; filter: none; }
+    .mm-tile.active {
+      opacity: 1; filter: none; border-color: var(--accent); color: var(--ink);
+      background: #262f47; box-shadow: 0 0 12px rgba(255,217,61,.3);
+    }
+    .mm-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+    /* company logos */
+    .p-id { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .p-logo { width: 20px; height: 20px; border-radius: 5px; background: #fff; padding: 1px; flex: none; }
+    .p-mono {
+      width: 20px; height: 20px; border-radius: 5px; background: #2c3550; color: #c9d1e0;
+      font-size: 9px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex: none;
+    }
     .chips { display: flex; flex-wrap: wrap; gap: 7px; }
     .chip {
       display: inline-flex; align-items: center; gap: 7px;
@@ -124,11 +147,12 @@
   <div id="app"></div>
 
   <div id="overlay">
-    <h1>Inside the <span>AI Data Center</span></h1>
-    <p class="sub">A walkable market map. This is a real data center floor — GPU pods, network spine, storage,
-      power room, cooling plant. Walk up to any rack and press <b>E</b>: a tray slides out and explodes into its
-      components, each labeled with how tight its market is. Click a part for prices, players, and the
-      supply chain it comes from.</p>
+    <h1>The AI Data Center <span>Market Map</span></h1>
+    <p class="sub"><b>A market-map analysis of the AI data center supply chain — and where its bottlenecks are</b>
+      (based on the Goldman Sachs supply/demand heat map, June 2026). The map is laid out as a walkable facility:
+      GPU pods, network spine, storage, power room, cooling plant. Press <b>E</b> at any rack to pull the hardware
+      apart into its components — each label's color shows how tight that market is — then click a part to open
+      its full market analysis: prices, key players, and the upstream chain it depends on.</p>
     <div class="keys">
       <div class="key-group"><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</div>
       <div class="key-group"><kbd>Mouse</kbd> Look</div>
@@ -149,7 +173,7 @@
 
   <div id="inspect-bar">
     <span id="inspect-title"></span>
-    <span class="bar-hint">Click a part for its market data · <kbd>E</kbd> put it back</span>
+    <span class="bar-hint">Click a labeled part to open its market analysis · <kbd>E</kbd> put it back</span>
   </div>
 
   <div id="info-panel">

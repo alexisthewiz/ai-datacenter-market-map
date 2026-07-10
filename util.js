@@ -26,10 +26,47 @@ export function makeTextTexture(lines, opts = {}) {
   return tex;
 }
 
-// billboard label sprite; returns sprite sized to worldHeight
+// billboard label sprite; returns sprite sized to worldHeight.
+// opts.pill = css color string → draws a rounded button-style pill behind the
+// text with a colored border, so labels read as clickable UI.
 export function makeLabelSprite(lines, opts = {}) {
-  const { worldH = 0.5, colors, sizes, weights } = opts;
-  const tex = makeTextTexture(lines, { w: 1024, h: 128 * lines.length + 60, colors, sizes: sizes ?? [64, 44], weights: weights ?? [800, 600] });
+  const { worldH = 0.5, colors, sizes, weights, pill = null } = opts;
+  const w = 1024, h = 128 * lines.length + 60;
+  let tex;
+  if (pill) {
+    const cv = document.createElement("canvas");
+    cv.width = w; cv.height = h;
+    const ctx = cv.getContext("2d");
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    // shrink-fit each line, track widest
+    const fitted = lines.map((line, i) => {
+      let size = (sizes?.[i] ?? sizes?.[0] ?? 64);
+      const weight = weights?.[i] ?? 800;
+      const font = (s) => `${weight} ${s}px -apple-system, Segoe UI, Roboto, sans-serif`;
+      ctx.font = font(size);
+      while (size > 18 && ctx.measureText(line).width > w - 160) { size -= 4; ctx.font = font(size); }
+      return { line, size, weight, width: ctx.measureText(line).width };
+    });
+    const pillW = Math.min(w - 16, Math.max(...fitted.map((f) => f.width)) + 110);
+    ctx.fillStyle = "rgba(13,17,26,0.92)";
+    ctx.strokeStyle = pill;
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.roundRect((w - pillW) / 2, 8, pillW, h - 16, 44);
+    ctx.fill();
+    ctx.stroke();
+    const y = (h - 16) / (lines.length + 1);
+    fitted.forEach((f, i) => {
+      ctx.font = `${f.weight} ${f.size}px -apple-system, Segoe UI, Roboto, sans-serif`;
+      ctx.fillStyle = colors?.[i] ?? "#e8ecf4";
+      ctx.fillText(f.line, w / 2, 8 + y * (i + 1));
+    });
+    tex = new THREE.CanvasTexture(cv);
+    tex.anisotropy = 4;
+  } else {
+    tex = makeTextTexture(lines, { w, h, colors, sizes: sizes ?? [64, 44], weights: weights ?? [800, 600] });
+  }
   const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
   const sprite = new THREE.Sprite(mat);
   const aspect = tex.image.width / tex.image.height;

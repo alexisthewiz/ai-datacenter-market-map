@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { PointerLockControls } from "three/addons/controls/PointerLockControls.js";
-import { SEGMENTS, TIGHTNESS, QUARTER_LABELS, NOW_INDEX, USED_IN, tightnessNow } from "./data.js";
+import { SEGMENTS, TIGHTNESS, QUARTER_LABELS, NOW_INDEX, USED_IN, MARKET_MAP, DOMAINS, tightnessNow } from "./data.js";
 import { buildWorld, HALL, AREAS } from "./world.js";
 import { buildStage } from "./inspect.js";
 
@@ -8,8 +8,8 @@ import { buildStage } from "./inspect.js";
 // RENDERER / SCENE / CAMERA
 // ============================================================================
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0b0e14);
-scene.fog = new THREE.Fog(0x0b0e14, 30, 85);
+scene.background = new THREE.Color(0xaeb4bf);
+scene.fog = new THREE.Fog(0xaeb4bf, 45, 110);
 
 function viewSize() {
   const w = innerWidth || document.documentElement.clientWidth || 1280;
@@ -254,7 +254,10 @@ const mouseNDC = new THREE.Vector2();
 
 function setHover(p) {
   if (hovered === p) return;
-  if (hovered) hovered.group.traverse((o) => { if (o.isMesh && o.material.emissive) o.material.emissiveIntensity = o.userData.baseEI ?? o.material.emissiveIntensity; });
+  if (hovered) {
+    hovered.group.traverse((o) => { if (o.isMesh && o.material.emissive) o.material.emissiveIntensity = o.userData.baseEI ?? o.material.emissiveIntensity; });
+    if (hovered.label) hovered.label.scale.copy(hovered.label.userData.baseScale);
+  }
   hovered = p;
   if (p) {
     p.group.traverse((o) => {
@@ -263,6 +266,7 @@ function setHover(p) {
         o.material.emissiveIntensity = Math.max(0.5, o.userData.baseEI * 1.6);
       }
     });
+    if (p.label) p.label.scale.copy(p.label.userData.baseScale).multiplyScalar(1.12);
   }
   document.body.style.cursor = p ? "pointer" : "default";
 }
@@ -327,6 +331,27 @@ function chainChips(ids, cls) {
   }).join("");
 }
 
+function marketMapHTML(activeId) {
+  return MARKET_MAP.map(({ cat, segs }) => {
+    const tiles = segs.map((id) => {
+      const t = tightnessNow(id);
+      const active = id === activeId ? " active" : "";
+      return `<button class="mm-tile${active}" data-seg="${id}"><span class="mm-dot" style="background:${t.css}"></span>${esc(SEGMENTS[id].name)}</button>`;
+    }).join("");
+    return `<div class="mm-cat"><div class="mm-cat-name">${esc(cat)}</div><div class="mm-tiles">${tiles}</div></div>`;
+  }).join("");
+}
+
+function logoHTML(name) {
+  const initials = name.split(/[\s/]+/).slice(0, 2).map((s) => s[0]).join("").toUpperCase();
+  const domain = DOMAINS[name];
+  const mono = `<span class="p-mono">${esc(initials)}</span>`;
+  if (!domain) return mono;
+  return `<img class="p-logo" src="https://www.google.com/s2/favicons?domain=${domain}&sz=64" alt=""
+    onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+    <span class="p-mono" style="display:none">${esc(initials)}</span>`;
+}
+
 function openPanel(segId, contextText = null) {
   const seg = SEGMENTS[segId];
   const t = tightnessNow(segId);
@@ -339,7 +364,7 @@ function openPanel(segId, contextText = null) {
     .map((q, i) => `<div class="q-chip" style="background:${TIGHTNESS[q].css}"><div class="q-label">${QUARTER_LABELS[i]}</div></div>`)
     .join("");
   const players = seg.players
-    .map((p) => `<div class="player"><span class="p-name">${esc(p.name)}</span><span class="p-note">${esc(p.note)}</span></div>`)
+    .map((p) => `<div class="player"><span class="p-id">${logoHTML(p.name)}<span class="p-name">${esc(p.name)}</span></span><span class="p-note">${esc(p.note)}</span></div>`)
     .join("");
   const madeOf = seg.madeOf.length
     ? `<div class="section"><h3>Made of / made by</h3><div class="chips">${chainChips(seg.madeOf, "up")}</div></div>` : "";
@@ -347,6 +372,7 @@ function openPanel(segId, contextText = null) {
     ? `<div class="section"><h3>Goes into</h3><div class="chips">${chainChips(USED_IN[segId], "down")}</div></div>` : "";
 
   pBody.innerHTML = `
+    <div class="section mm-section"><h3>Position in the market map</h3><div class="mm-grid">${marketMapHTML(segId)}</div></div>
     <div class="section"><p class="desc">${esc(seg.desc)}</p></div>
     <div class="section"><h3>Supply / demand by quarter</h3><div class="quarters">${qChips}</div></div>
     <div class="section"><h3>Price outlook</h3>
@@ -355,7 +381,7 @@ function openPanel(segId, contextText = null) {
     <div class="section"><h3>Key players</h3>${players}</div>
     ${madeOf}${usedIn}`;
 
-  pBody.querySelectorAll(".chip").forEach((btn) =>
+  pBody.querySelectorAll(".chip, .mm-tile").forEach((btn) =>
     btn.addEventListener("click", () => openPanel(btn.dataset.seg)));
 
   panel.classList.add("open");
