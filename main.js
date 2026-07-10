@@ -62,7 +62,7 @@ function activateFallback() {
   overlay.style.display = "none";
   hud.style.display = "block";
   document.getElementById("controls-hint").textContent =
-    "WASD move · Shift sprint · drag mouse to look · E inspect";
+    "Arrows / WASD move · Shift sprint · drag mouse to look · E inspect";
 }
 document.addEventListener("pointerlockerror", activateFallback);
 
@@ -110,8 +110,8 @@ const vel = new THREE.Vector3();
 function movePlayer(dt) {
   if (mode !== "walk" || !looking()) return;
   const speed = keys["ShiftLeft"] || keys["ShiftRight"] ? 12 : 6;
-  const fwd = (keys["KeyW"] ? 1 : 0) - (keys["KeyS"] ? 1 : 0);
-  const strafe = (keys["KeyD"] ? 1 : 0) - (keys["KeyA"] ? 1 : 0);
+  const fwd = (keys["KeyW"] || keys["ArrowUp"] ? 1 : 0) - (keys["KeyS"] || keys["ArrowDown"] ? 1 : 0);
+  const strafe = (keys["KeyD"] || keys["ArrowRight"] ? 1 : 0) - (keys["KeyA"] || keys["ArrowLeft"] ? 1 : 0);
   vel.set(strafe, 0, fwd).normalize().multiplyScalar(speed * dt);
   controls.moveRight(vel.x);
   controls.moveForward(vel.z);
